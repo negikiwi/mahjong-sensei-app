@@ -140,75 +140,115 @@
         
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const handArea = document.querySelector('.hand-area');
-            const riverArea = document.querySelector('.river-area');
-            // すべてのタイルを取得し、ドラッグ可能属性を付与
-            const tiles = document.querySelectorAll('.tile');
-            tiles.forEach(tile => {
-                tile.setAttribute('draggable', 'true');
-            });
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // 牌の種類と、それに対応する画像クラスの定義
+        // ※このキーがCSSのクラス名 (tile-[key]) に対応します。
+        const TILE_TYPES = [
+            'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', // 萬子
+            'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', // 筒子
+            's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', // 索子
+            'ji_ton', 'ji_nan', 'ji_sha', 'ji_pei', // 風牌
+            'ji_haku', 'ji_hatsu', 'ji_chun'       // 三元牌
+        ];
+        
+        // -------------------------------------
+        // 1. 要素の取得
+        // -------------------------------------
+        const handArea = document.querySelector('.hand-area');
+        const riverArea = document.querySelector('.river-area');
+        let draggedTile = null;
+
+        // -------------------------------------
+        // 2. 牌を生成する関数
+        // -------------------------------------
+        function createTileElement(type) {
+            if (!TILE_TYPES.includes(type)) {
+                console.error(`Unknown tile type: ${type}`);
+                return null;
+            }
+
+            const tile = document.createElement('div');
+            // 基本クラスと画像用クラスを付与
+            tile.className = `tile tile-${type}`; 
+            tile.setAttribute('draggable', 'true');
             
-            let draggedTile = null;
-            const dropAreas = [handArea, riverArea];
+            // ドラッグ＆ドロップのイベントをここで付与（動的に生成された牌に対応）
+            tile.addEventListener('dragstart', handleDragStart);
+            tile.addEventListener('dragend', handleDragEnd);
 
-            // ドラッグ開始と終了のイベント設定
-            document.querySelectorAll('.tile').forEach(tile => {
-                tile.addEventListener('dragstart', (e) => {
-                    draggedTile = e.target;
-                    // ドラッグ中の視覚的なフィードバック
-                    setTimeout(() => {
-                        e.target.style.opacity = '0.5';
-                    }, 0); 
-                    e.dataTransfer.setData('text/plain', 'mahjong_tile');
-                });
+            return tile;
+        }
 
-                tile.addEventListener('dragend', (e) => {
-                    e.target.style.opacity = '1';
-                    draggedTile = null;
-                });
+        // -------------------------------------
+        // 3. ドラッグ＆ドロップのイベントハンドラ
+        // -------------------------------------
+        function handleDragStart(e) {
+            draggedTile = e.target;
+            setTimeout(() => { e.target.style.opacity = '0.5'; }, 0); 
+            e.dataTransfer.setData('text/plain', 'mahjong_tile');
+        }
+
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+            draggedTile = null;
+        }
+
+        // ドロップエリアの処理
+        const dropAreas = [handArea, riverArea];
+
+        dropAreas.forEach(area => {
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.style.border = '2px solid #00f'; 
             });
 
-            // ドロップエリアの処理
-            dropAreas.forEach(area => {
-                area.addEventListener('dragover', (e) => {
-                    e.preventDefault(); // ドロップを許可
-                    area.style.border = '2px solid #00f'; // フィードバック
-                });
-
-                area.addEventListener('dragleave', (e) => {
-                    // ドロップエリアの枠線を元に戻す
-                    if (area === handArea) {
-                        area.style.border = '2px solid #555';
-                    } else {
-                        area.style.border = '1px dashed #555';
-                    }
-                });
-
-                area.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    
-                    // 枠線を元に戻す
-                    if (area === handArea) {
-                        area.style.border = '2px solid #555';
-                    } else {
-                        area.style.border = '1px dashed #555';
-                    }
-
-                    if (draggedTile) {
-                        // ドロップされたエリアに牌を移動
-                        area.appendChild(draggedTile);
-                    }
-                });
+            area.addEventListener('dragleave', (e) => {
+                if (area === handArea) {
+                    area.style.border = '2px solid #555';
+                } else {
+                    area.style.border = '1px dashed #555';
+                }
             });
-            
-            // エリアタイトルを一番手前に配置し直す（牌と重ならないように）
-            const areaTitles = document.querySelectorAll('.area-title');
-            areaTitles.forEach(title => {
-                 title.parentElement.prepend(title);
+
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                
+                // 枠線を元に戻す
+                if (area === handArea) {
+                    area.style.border = '2px solid #555';
+                } else {
+                    area.style.border = '1px dashed #555';
+                }
+
+                if (draggedTile) {
+                    // ドロップされたエリアに牌を移動
+                    area.appendChild(draggedTile);
+                }
             });
         });
-    </script>
+
+        // -------------------------------------
+        // 4. 初期デモとして一部の牌を手牌エリアに追加
+        // -------------------------------------
+        const initialTiles = ['m1', 'm2', 'm3', 'p5', 's7', 'ji_ton', 'ji_chun'];
+
+        initialTiles.forEach(type => {
+            const tile = createTileElement(type);
+            if (tile) {
+                handArea.appendChild(tile);
+            }
+        });
+
+        // -------------------------------------
+        // 5. エリアタイトルの調整 (既存コードから移行)
+        // -------------------------------------
+        const areaTitles = document.querySelectorAll('.area-title');
+        areaTitles.forEach(title => {
+             title.parentElement.prepend(title);
+        });
+        
+    });
+</script>
 </body>
 </html>
