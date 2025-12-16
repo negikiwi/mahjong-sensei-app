@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🀄 麻雀指導デジタルボード</title>
+    <style>
+        /* ------------------------------------- */
+        /* 1. 全体レイアウト */
+        /* ------------------------------------- */
+        body {
+            background-color: #1a1a1a; /* 暗い背景色 */
+            color: #f0f0f0; /* 明るい文字色 */
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .mahjong-board-container {
+            width: 90%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ------------------------------------- */
+        /* 2. エリアの共通スタイル */
+        /* ------------------------------------- */
+        .area {
+            background-color: #333333; /* エリアの背景色 */
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ------------------------------------- */
+        /* 3. 手牌エリア（Hand Area） */
+        /* ------------------------------------- */
+        .hand-area {
+            min-height: 120px;
+            display: flex;
+            align-items: flex-end; /* 牌を下揃え */
+            gap: 5px;
+            border: 2px solid #555;
+            flex-wrap: wrap; /* 牌が多くなっても折り返す */
+        }
+        
+        /* ------------------------------------- */
+        /* 4. 捨て牌エリア（River Area） */
+        /* ------------------------------------- */
+        .river-area {
+            min-height: 200px;
+            display: flex;
+            flex-wrap: wrap; /* 牌が折り返すように */
+            gap: 3px;
+            border: 1px dashed #555;
+        }
+
+        .area-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ccc;
+            width: 100%; /* タイトルが占有するように */
+        }
+
+        /* ------------------------------------- */
+        /* 5. 麻雀牌の基本スタイル */
+        /* ------------------------------------- */
+        .tile {
+            width: 40px; /* 牌の幅 */
+            height: 60px; /* 牌の高さ */
+            background-color: #f7f7f7; /* 牌の基本色（白） */
+            border: 1px solid #1a1a1a;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #1a1a1a;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.4);
+            cursor: grab; /* ドラッグ可能であることを示す */
+            /* 牌の画像化の準備：後でここに background-image を追加します */
+        }
+        
+        /* 牌の色のクラス（識別用） */
+        .manzu { color: navy; }      /* 萬子 */
+        .pinzu { color: green; }     /* 筒子 */
+        .sozu { color: orange; }    /* 索子 */
+        .ji-ton { background-color: #ddd; } /* 字牌（東など） */
+        .ji-haku { background-color: #f7f7f7; border: 2px solid red; } /* 白 */
+        .ji-hatsu { background-color: #38c172; color: #f7f7f7; } /* 發 */
+        .ji-chun { background-color: #e3342f; color: #f7f7f7; } /* 中 */
+
+    </style>
+</head>
+<body>
+
+    <div class="mahjong-board-container">
+
+        <h1>🀄 麻雀指導デジタルボード</h1>
+
+        <div class="area river-area">
+            <div class="area-title">捨て牌エリア（河）</div>
+            <div class="tile manzu">5萬</div>
+            <div class="tile pinzu">2筒</div>
+            <div class="tile sozu">8索</div>
+        </div>
+
+        <div class="area hand-area">
+            <div class="area-title">手牌エリア（14枚まで）</div>
+            
+            <div class="tile manzu">1萬</div>
+            <div class="tile manzu">2萬</div>
+            <div class="tile manzu">3萬</div>
+            <div class="tile pinzu">4筒</div>
+            <div class="tile pinzu">5筒</div>
+            <div class="tile pinzu">6筒</div>
+            <div class="tile sozu">7索</div>
+            <div class="tile sozu">8索</div>
+            <div class="tile sozu">9索</div>
+            <div class="tile ji-ton">東</div>
+            <div class="tile ji-ton">東</div>
+            <div class="tile ji-haku">白</div>
+            <div class="tile ji-chun">中</div>
+            <div class="tile ji-hatsu">發</div> 
+        </div>
+
+        <div class="area tool-box">
+            <div class="area-title">ツールボックス（機能追加予定）</div>
+            <button>役プリセット</button>
+            <button>待ち判定</button>
+            <button>点数計算シミュレーター</button>
+        </div>
+        
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const handArea = document.querySelector('.hand-area');
+            const riverArea = document.querySelector('.river-area');
+            // すべてのタイルを取得し、ドラッグ可能属性を付与
+            const tiles = document.querySelectorAll('.tile');
+            tiles.forEach(tile => {
+                tile.setAttribute('draggable', 'true');
+            });
+            
+            let draggedTile = null;
+            const dropAreas = [handArea, riverArea];
+
+            // ドラッグ開始と終了のイベント設定
+            document.querySelectorAll('.tile').forEach(tile => {
+                tile.addEventListener('dragstart', (e) => {
+                    draggedTile = e.target;
+                    // ドラッグ中の視覚的なフィードバック
+                    setTimeout(() => {
+                        e.target.style.opacity = '0.5';
+                    }, 0); 
+                    e.dataTransfer.setData('text/plain', 'mahjong_tile');
+                });
+
+                tile.addEventListener('dragend', (e) => {
+                    e.target.style.opacity = '1';
+                    draggedTile = null;
+                });
+            });
+
+            // ドロップエリアの処理
+            dropAreas.forEach(area => {
+                area.addEventListener('dragover', (e) => {
+                    e.preventDefault(); // ドロップを許可
+                    area.style.border = '2px solid #00f'; // フィードバック
+                });
+
+                area.addEventListener('dragleave', (e) => {
+                    // ドロップエリアの枠線を元に戻す
+                    if (area === handArea) {
+                        area.style.border = '2px solid #555';
+                    } else {
+                        area.style.border = '1px dashed #555';
+                    }
+                });
+
+                area.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    
+                    // 枠線を元に戻す
+                    if (area === handArea) {
+                        area.style.border = '2px solid #555';
+                    } else {
+                        area.style.border = '1px dashed #555';
+                    }
+
+                    if (draggedTile) {
+                        // ドロップされたエリアに牌を移動
+                        area.appendChild(draggedTile);
+                    }
+                });
+            });
+            
+            // エリアタイトルを一番手前に配置し直す（牌と重ならないように）
+            const areaTitles = document.querySelectorAll('.area-title');
+            areaTitles.forEach(title => {
+                 title.parentElement.prepend(title);
+            });
+        });
+    </script>
+</body>
+</html>
